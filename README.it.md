@@ -5,9 +5,11 @@
 Icona nella tray con la batteria della cuffia **Logitech G435** tramite il dongle LIGHTSPEED.
 È scritta in Rust e gira su **Linux** (KDE in modo nativo, GNOME con l'estensione AppIndicator) e su **Windows**.
 
+Le [modifiche di questo fork](README.md#changes-in-this-fork) includono un'icona più leggibile in Windows e l'interfaccia in russo.
+
 - L'icona mostra la percentuale ed è colorata in base al livello: verde, arancione (≤35%) o rosso (≤15%).
 - Il tooltip mostra `G435: 94% (4140 mV)`.
-- Menu: *Aggiorna ora*, *Avvio automatico*, un promemoria delle combinazioni di tasti della cuffia, *Esci*.
+- Il menu permette di aggiornare il livello di carica, impostare l'avvio automatico, consultare i comandi della cuffia e uscire.
 - Su Linux fa funzionare il tasto Volume + della cuffia (vedi [Tasti della cuffia](#tasti-della-cuffia-linux)).
 - Legge la batteria ogni 15 minuti e, in caso di errore, riprova ogni minuto.
 - Su Linux le letture automatiche aspettano che la cuffia non stia riproducendo audio, per al massimo 30 minuti; nel frattempo l'icona mostra l'ultimo valore letto. La prima lettura all'avvio e *Aggiorna ora* leggono subito. Un gioco o un browser con l'audio aperto contano come "in uso" anche quando sono in silenzio.
@@ -41,7 +43,7 @@ Entrambi installano anche la regola udev e una voce nel menu delle applicazioni.
 
 **Altre distribuzioni Linux**: scarica `g435-tray-<versione>-x86_64-linux.tar.gz` dall'[ultima release](https://github.com/deddroid/logitech-g435-battery/releases/latest), estrailo e avvia `g435-tray`. Se ottieni un errore di permessi, installa la regola udev inclusa (vedi [Permessi](#permessi-linux)).
 
-**Windows**: scarica `g435-tray-<versione>-x86_64-windows.zip` dall'[ultima release](https://github.com/deddroid/logitech-g435-battery/releases/latest), estrailo e avvia `g435-tray.exe`. La versione Windows viene compilata e testata automaticamente, ma non è ancora stata provata su un PC Windows reale: ogni segnalazione è benvenuta.
+**Windows x64**: scarica `g435-tray-windows-x64-ru.zip` dall'[ultima release del fork](../../releases/latest), estrailo e avvia `g435-tray.exe`.
 
 Ogni release contiene anche il file `SHA256SUMS` per verificare i download.
 
