@@ -1,6 +1,6 @@
 //! Notification-area icon via `tray-icon`, driven by a plain Win32 message loop.
 
-use crate::{Status, autostart, combo_labels, icon, poll_loop};
+use crate::{Status, autostart, combo_labels, icon_windows, poll_loop};
 use std::sync::mpsc;
 use std::time::Duration;
 use std::{mem, ptr, thread};
@@ -9,11 +9,13 @@ use tray_icon::menu::{
 };
 use tray_icon::{Icon, TrayIconBuilder};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetMessageW, MSG, SetTimer, TranslateMessage,
+    DispatchMessageW, GetMessageW, GetSystemMetrics, MSG, SM_CXSMICON, SetTimer, TranslateMessage,
 };
 
 fn make_icon(percent: Option<u8>) -> Icon {
-    Icon::from_rgba(icon::render(32, percent), 32, 32).expect("valid icon size")
+    let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.max(16) as usize;
+    Icon::from_rgba(icon_windows::render(size, percent), size as u32, size as u32)
+        .expect("valid icon size")
 }
 
 pub fn run(interval: Duration) {

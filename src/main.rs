@@ -3,7 +3,10 @@
 mod audio;
 mod autostart;
 mod device;
+#[cfg(target_os = "linux")]
 mod icon;
+#[cfg(windows)]
+mod icon_windows;
 mod protocol;
 #[cfg(target_os = "linux")]
 mod tray_linux;
