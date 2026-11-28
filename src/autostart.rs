@@ -18,7 +18,7 @@ mod imp {
     }
 
     pub fn set_enabled(enabled: bool) -> io::Result<()> {
-        let path = entry_path().ok_or_else(|| io::Error::other("HOME non impostata"))?;
+        let path = entry_path().ok_or_else(|| io::Error::other("Переменная HOME не задана"))?;
         if !enabled {
             return match fs::remove_file(&path) {
                 Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
@@ -31,7 +31,7 @@ mod imp {
             &path,
             format!(
                 "[Desktop Entry]\nType=Application\nName=G435 Tray\n\
-                 Comment=Batteria Logitech G435\nExec=\"{}\"\nIcon=audio-headset\n\
+                 Comment=Заряд Logitech G435\nExec=\"{}\"\nIcon=audio-headset\n\
                  X-GNOME-Autostart-enabled=true\n",
                 exe.display()
             ),

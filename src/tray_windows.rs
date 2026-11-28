@@ -28,14 +28,19 @@ pub fn run(interval: Duration) {
     });
 
     let info = MenuItem::new(Status::Pending.text(), false, None);
-    let refresh = MenuItem::new("Aggiorna ora", true, None);
-    let startup = CheckMenuItem::new("Avvio automatico", true, autostart::is_enabled(), None);
-    let quit = MenuItem::new("Esci", true, None);
+    let refresh = MenuItem::new("Обновить заряд", true, None);
+    let startup = CheckMenuItem::new(
+        "Запускать вместе с Windows",
+        true,
+        autostart::is_enabled(),
+        None,
+    );
+    let quit = MenuItem::new("Выход", true, None);
     let combos: Vec<MenuItem> = combo_labels()
         .map(|label| MenuItem::new(label, false, None))
         .collect();
     let combo_refs: Vec<&dyn IsMenuItem> = combos.iter().map(|i| i as &dyn IsMenuItem).collect();
-    let combos_menu = Submenu::with_items("Comandi della cuffia", true, &combo_refs).expect("menu");
+    let combos_menu = Submenu::with_items("Кнопки наушников", true, &combo_refs).expect("menu");
     let menu = Menu::new();
     menu.append_items(&[
         &info,
@@ -56,7 +61,7 @@ pub fn run(interval: Duration) {
         .build()
     {
         Ok(t) => t,
-        Err(e) => crate::fail(&format!("impossibile creare l'icona nella tray: {e}")),
+        Err(e) => crate::fail(&format!("не удалось создать значок в трее: {e}")),
     };
 
     // A thread timer wakes the loop regularly to pick up poller and menu events.

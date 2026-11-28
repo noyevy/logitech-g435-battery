@@ -63,7 +63,7 @@ impl ksni::Tray for G435Tray {
             .into(),
             MenuItem::Separator,
             SubMenu {
-                label: "Comandi della cuffia".into(),
+                label: "Кнопки наушников".into(),
                 icon_name: "audio-headset".into(),
                 submenu: combo_labels()
                     .map(|label| {
@@ -80,7 +80,7 @@ impl ksni::Tray for G435Tray {
             .into(),
             MenuItem::Separator,
             StandardItem {
-                label: "Aggiorna ora".into(),
+                label: "Обновить заряд".into(),
                 icon_name: "view-refresh".into(),
                 activate: Box::new(|t: &mut Self| {
                     t.status = Status::Pending;
@@ -90,11 +90,11 @@ impl ksni::Tray for G435Tray {
             }
             .into(),
             CheckmarkItem {
-                label: "Avvio automatico".into(),
+                label: "Запускать при входе в систему".into(),
                 checked: autostart::is_enabled(),
                 activate: Box::new(|_: &mut Self| {
                     if let Err(e) = autostart::set_enabled(!autostart::is_enabled()) {
-                        eprintln!("g435-tray: avvio automatico: {e}");
+                        eprintln!("g435-tray: ошибка автозапуска: {e}");
                     }
                 }),
                 ..Default::default()
@@ -102,7 +102,7 @@ impl ksni::Tray for G435Tray {
             .into(),
             MenuItem::Separator,
             StandardItem {
-                label: "Esci".into(),
+                label: "Выход".into(),
                 icon_name: "application-exit".into(),
                 activate: Box::new(|_: &mut Self| std::process::exit(0)),
                 ..Default::default()
@@ -129,7 +129,7 @@ pub fn run(interval: Duration) {
     };
     let handle = match tray.spawn() {
         Ok(h) => h,
-        Err(e) => crate::fail(&format!("impossibile creare l'icona nella tray: {e}")),
+        Err(e) => crate::fail(&format!("не удалось создать значок в трее: {e}")),
     };
     poll_loop(refresh_rx, interval, |status| {
         handle.update(|t| t.status = status);
