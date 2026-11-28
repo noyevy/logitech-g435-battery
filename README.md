@@ -10,14 +10,14 @@ Written in Rust, it runs on **Linux** (natively on KDE, on GNOME with the AppInd
 This fork is based on [deddroid/logitech-g435-battery](https://github.com/deddroid/logitech-g435-battery).
 
 - The Windows tray icon shows larger white digits and a color-coded charge bar. Hover over the icon to see the percent sign and battery voltage.
-- The tray menu, tooltips, headset shortcuts, and command-line help are in Russian.
+- On Windows, switch between Russian and English from the tray menu. The selection applies immediately and is saved for the next launch. The menu, tooltips, headset shortcuts, and command-line help follow that selection.
 - In a 45-second Windows idle sample, the app used about 11.4 MiB of working-set memory. Windows recorded 0 ms of CPU time during the sample, which fell between receiver polls.
 
 ![Windows tray icons at native size and magnified on dark and light backgrounds](docs/windows-tray-preview.png)
 
 ### Установка на Windows x64
 
-Скачайте `g435-tray-windows-x64-ru.zip` из [релизов форка](../../releases/latest), распакуйте архив и запустите `g435-tray.exe`. Если предыдущая версия уже запущена, закройте её через меню в трее.
+Скачайте `g435-tray-windows-x64-bilingual.zip` из [релизов форка](../../releases/latest), распакуйте архив и запустите `g435-tray.exe`. Если предыдущая версия уже запущена, закройте её через меню в трее. Чтобы сменить язык, нажмите правой кнопкой по значку в трее и выберите **Язык → English** или **Language → Русский**.
 
 ## Features
 
@@ -57,7 +57,7 @@ Both also install the udev rule and a menu entry. Start **G435 Tray** from the a
 
 **Other Linux distributions**: download `g435-tray-<version>-x86_64-linux.tar.gz` from the [latest release](https://github.com/deddroid/logitech-g435-battery/releases/latest), extract it and run `g435-tray`. If you get a permission error, install the included udev rule (see [Permissions](#permissions-linux)).
 
-**Windows x64**: download `g435-tray-windows-x64-ru.zip` from [this fork's latest release](../../releases/latest), extract it and run `g435-tray.exe`.
+**Windows x64**: download `g435-tray-windows-x64-bilingual.zip` from [this fork's latest release](../../releases/latest), extract it and run `g435-tray.exe`.
 
 A `SHA256SUMS` file is available in the release assets to verify the downloads.
 

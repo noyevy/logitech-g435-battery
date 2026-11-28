@@ -5,7 +5,7 @@
 Icona nella tray con la batteria della cuffia **Logitech G435** tramite il dongle LIGHTSPEED.
 È scritta in Rust e gira su **Linux** (KDE in modo nativo, GNOME con l'estensione AppIndicator) e su **Windows**.
 
-Le [modifiche di questo fork](README.md#changes-in-this-fork) includono un'icona più leggibile in Windows e l'interfaccia in russo.
+Le [modifiche di questo fork](README.md#changes-in-this-fork) includono un'icona più leggibile in Windows e la scelta tra russo e inglese nel menu della tray.
 
 - L'icona mostra la percentuale ed è colorata in base al livello: verde, arancione (≤35%) o rosso (≤15%).
 - Il tooltip mostra `G435: 94% (4140 mV)`.
@@ -43,7 +43,7 @@ Entrambi installano anche la regola udev e una voce nel menu delle applicazioni.
 
 **Altre distribuzioni Linux**: scarica `g435-tray-<versione>-x86_64-linux.tar.gz` dall'[ultima release](https://github.com/deddroid/logitech-g435-battery/releases/latest), estrailo e avvia `g435-tray`. Se ottieni un errore di permessi, installa la regola udev inclusa (vedi [Permessi](#permessi-linux)).
 
-**Windows x64**: scarica `g435-tray-windows-x64-ru.zip` dall'[ultima release del fork](../../releases/latest), estrailo e avvia `g435-tray.exe`.
+**Windows x64**: scarica `g435-tray-windows-x64-bilingual.zip` dall'[ultima release del fork](../../releases/latest), estrailo e avvia `g435-tray.exe`.
 
 Ogni release contiene anche il file `SHA256SUMS` per verificare i download.
 

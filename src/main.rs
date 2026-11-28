@@ -7,6 +7,7 @@ mod device;
 mod icon;
 #[cfg(windows)]
 mod icon_windows;
+mod language;
 mod protocol;
 #[cfg(target_os = "linux")]
 mod tray_linux;
@@ -14,6 +15,7 @@ mod tray_linux;
 mod tray_windows;
 
 use device::{Reader, Reading};
+use language::Language;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
@@ -24,11 +26,11 @@ const BUSY_RECHECK: Duration = Duration::from_secs(30);
 /// ...but read anyway once a scheduled read is this late.
 const MAX_DEFER: Duration = Duration::from_secs(30 * 60);
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub enum Status {
     Pending,
     Ok(Reading),
-    Err(String),
+    Err(device::Error),
 }
 
 impl Status {
@@ -39,11 +41,18 @@ impl Status {
         }
     }
 
-    pub fn text(&self) -> String {
+    pub fn text(&self, language: Language) -> String {
         match self {
-            Status::Pending => "G435: считывание заряда…".into(),
-            Status::Ok(r) => format!("G435: {}% ({} мВ)", r.percent, r.millivolts),
-            Status::Err(e) => format!("G435: {e}"),
+            Status::Pending => language
+                .text("G435: считывание заряда…", "G435: reading battery…")
+                .into(),
+            Status::Ok(r) => format!(
+                "G435: {}% ({} {})",
+                r.percent,
+                r.millivolts,
+                language.text("мВ", "mV")
+            ),
+            Status::Err(e) => format!("G435: {}", e.text(language)),
         }
     }
 }
@@ -65,7 +74,7 @@ pub fn poll_loop(refresh: Receiver<()>, interval: Duration, on_update: impl Fn(S
         } else {
             let status = match reader.read_battery() {
                 Ok(r) => Status::Ok(r),
-                Err(e) => Status::Err(e.to_string()),
+                Err(e) => Status::Err(e),
             };
             let wait = if matches!(status, Status::Ok(_)) {
                 interval
@@ -89,28 +98,52 @@ pub fn poll_loop(refresh: Receiver<()>, interval: Duration, on_update: impl Fn(S
 
 /// Headset-side functions from the G435 quick start guide. They are handled
 /// inside the headset and send nothing over USB, so the tray can only list them.
-pub const BUTTON_COMBOS: &[(&str, &str)] = &[
-    ("Включить или выключить микрофон", "коротко нажмите Mute"),
+const BUTTON_COMBOS: &[(&str, &str)] = &[
     (
-        "Прослушивание своего голоса",
-        "дважды нажмите Mute",
+        "Включить или выключить микрофон: коротко нажмите Mute",
+        "Toggle microphone: press Mute briefly",
     ),
-    ("Громкость своего голоса", "Mute + Volume +/−"),
-    ("Предел громкости 100 дБ", "удерживайте Mute и Volume + 3 с"),
-    ("Предел громкости 85 дБ", "удерживайте Mute и Volume − 3 с"),
-    ("Проверить заряд по светодиоду", "коротко нажмите Power"),
-    ("Переключить LIGHTSPEED ↔ Bluetooth", "удерживайте Mute 3 с"),
-    ("Сопряжение по Bluetooth", "удерживайте Power и Mute 3 с"),
-    ("Включить или выключить наушники", "удерживайте Power 1,5 с или 3 с"),
+    (
+        "Прослушивание своего голоса: дважды нажмите Mute",
+        "Toggle sidetone: double-press Mute",
+    ),
+    (
+        "Громкость своего голоса: Mute + Volume +/−",
+        "Sidetone level: Mute + Volume +/−",
+    ),
+    (
+        "Предел громкости 100 дБ: удерживайте Mute и Volume + 3 с",
+        "100 dB volume limit: hold Mute and Volume + for 3 s",
+    ),
+    (
+        "Предел громкости 85 дБ: удерживайте Mute и Volume − 3 с",
+        "85 dB volume limit: hold Mute and Volume − for 3 s",
+    ),
+    (
+        "Проверить заряд по светодиоду: коротко нажмите Power",
+        "Check battery LED: press Power briefly",
+    ),
+    (
+        "Переключить LIGHTSPEED ↔ Bluetooth: удерживайте Mute 3 с",
+        "Switch LIGHTSPEED ↔ Bluetooth: hold Mute for 3 s",
+    ),
+    (
+        "Сопряжение по Bluetooth: удерживайте Power и Mute 3 с",
+        "Bluetooth pairing: hold Power and Mute for 3 s",
+    ),
+    (
+        "Включить или выключить наушники: удерживайте Power 1,5 с или 3 с",
+        "Power on or off: hold Power for 1.5 s or 3 s",
+    ),
 ];
 
-pub fn combo_labels() -> impl Iterator<Item = String> {
+pub fn combo_labels(language: Language) -> impl Iterator<Item = &'static str> {
     BUTTON_COMBOS
         .iter()
-        .map(|(what, how)| format!("{what}: {how}"))
+        .map(move |(ru, en)| language.text(ru, en))
 }
 
-const USAGE: &str = "\
+const USAGE_RU: &str = "\
 g435-tray — индикатор заряда Logitech G435 (LIGHTSPEED)
 
 Команда: g435-tray [параметры]
@@ -123,7 +156,21 @@ g435-tray — индикатор заряда Logitech G435 (LIGHTSPEED)
 
 Задайте G435_DEBUG=1 для вывода обмена HID в stderr.";
 
+const USAGE_EN: &str = "\
+g435-tray — Logitech G435 (LIGHTSPEED) battery indicator
+
+Usage: g435-tray [options]
+  --once            print the battery level once and exit
+  --interval <min>  polling interval in minutes (default: 15)
+  -h, --help        show this help
+
+With the 0ACB receiver, checking the battery interrupts audio and the microphone for about 0.6 s.
+On Linux, scheduled checks can wait for playback to end for up to 30 minutes.
+
+Set G435_DEBUG=1 to print HID traffic to stderr.";
+
 fn main() {
+    let language = Language::load();
     let mut once = false;
     let mut interval = Duration::from_secs(15 * 60);
     let mut args = std::env::args().skip(1);
@@ -132,20 +179,26 @@ fn main() {
             "--once" => once = true,
             "--interval" => match args.next().and_then(|v| v.parse::<u64>().ok()) {
                 Some(min) if min > 0 => interval = Duration::from_secs(min * 60),
-                _ => fail("--interval требует целое число минут больше нуля"),
+                _ => fail(language.text(
+                    "--interval требует целое число минут больше нуля",
+                    "--interval requires a whole number of minutes greater than zero",
+                )),
             },
             "-h" | "--help" => {
-                println!("{USAGE}");
+                println!("{}", language.text(USAGE_RU, USAGE_EN));
                 return;
             }
-            other => fail(&format!("неизвестный параметр: {other}")),
+            other => fail(&format!(
+                "{}: {other}",
+                language.text("неизвестный параметр", "unknown option")
+            )),
         }
     }
 
     if once {
         match Reader::new().read_battery() {
             Ok(r) => println!("{}% ({} mV)", r.percent, r.millivolts),
-            Err(e) => fail(&e.to_string()),
+            Err(e) => fail(&e.text(language)),
         }
         return;
     }
@@ -153,7 +206,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     tray_linux::run(interval);
     #[cfg(windows)]
-    tray_windows::run(interval);
+    tray_windows::run(interval, language);
 }
 
 fn fail(msg: &str) -> ! {

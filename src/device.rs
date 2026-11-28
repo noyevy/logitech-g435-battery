@@ -8,9 +8,9 @@
 //! * `046d:0adf`: vendor collection 0xFF00, plain 64-byte reports framed with a
 //!   CRC-16. Ported from portyporty/g435-battery-percentage (not verified here).
 
+use crate::language::Language;
 use crate::protocol::{self, CAT_OTA, CAT_WIRELESS};
 use hidapi::{HidApi, HidDevice};
-use std::fmt;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -34,13 +34,22 @@ pub enum Error {
     Hid(hidapi::HidError),
 }
 
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+impl Error {
+    pub fn text(&self, language: Language) -> String {
         match self {
-            Error::NotFound => write!(f, "USB-приёмник не найден"),
-            Error::HeadsetOff => write!(f, "наушники выключены или не подключены"),
-            Error::NoReply => write!(f, "наушники не отвечают"),
-            Error::Hid(e) => write!(f, "ошибка HID: {e}"),
+            Error::NotFound => language
+                .text("USB-приёмник не найден", "USB receiver not found")
+                .into(),
+            Error::HeadsetOff => language
+                .text(
+                    "наушники выключены или не подключены",
+                    "headset is off or disconnected",
+                )
+                .into(),
+            Error::NoReply => language
+                .text("наушники не отвечают", "headset is not responding")
+                .into(),
+            Error::Hid(e) => format!("{}: {e}", language.text("ошибка HID", "HID error")),
         }
     }
 }
@@ -138,7 +147,7 @@ mod acb {
     impl Drop for Session<'_> {
         fn drop(&mut self) {
             if let Err(e) = bridge(self.dev, &EXIT_BOOTLOADER, &[]) {
-                debug(|| format!("exit bootloader failed: {e}"));
+                debug(|| format!("exit bootloader failed: {e:?}"));
             }
         }
     }

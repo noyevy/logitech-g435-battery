@@ -1,5 +1,6 @@
 //! StatusNotifierItem tray (KDE natively; GNOME needs the AppIndicator extension).
 
+use crate::language::Language;
 use crate::{Status, autostart, combo_labels, icon, poll_loop};
 use ksni::blocking::TrayMethods;
 use ksni::menu::{CheckmarkItem, StandardItem, SubMenu};
@@ -33,7 +34,7 @@ impl ksni::Tray for G435Tray {
     }
 
     fn title(&self) -> String {
-        self.status.text()
+        self.status.text(Language::Russian)
     }
 
     fn category(&self) -> Category {
@@ -48,7 +49,7 @@ impl ksni::Tray for G435Tray {
     fn tool_tip(&self) -> ToolTip {
         ToolTip {
             title: "Logitech G435".into(),
-            description: self.status.text(),
+            description: self.status.text(Language::Russian),
             ..Default::default()
         }
     }
@@ -56,7 +57,7 @@ impl ksni::Tray for G435Tray {
     fn menu(&self) -> Vec<MenuItem<Self>> {
         vec![
             StandardItem {
-                label: self.status.text(),
+                label: self.status.text(Language::Russian),
                 enabled: false,
                 ..Default::default()
             }
@@ -65,10 +66,10 @@ impl ksni::Tray for G435Tray {
             SubMenu {
                 label: "Кнопки наушников".into(),
                 icon_name: "audio-headset".into(),
-                submenu: combo_labels()
+                submenu: combo_labels(Language::Russian)
                     .map(|label| {
                         StandardItem {
-                            label,
+                            label: label.into(),
                             enabled: false,
                             ..Default::default()
                         }

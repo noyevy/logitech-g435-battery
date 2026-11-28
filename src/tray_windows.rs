@@ -1,5 +1,6 @@
 //! Notification-area icon via `tray-icon`, driven by a plain Win32 message loop.
 
+use crate::language::Language;
 use crate::{Status, autostart, combo_labels, icon_windows, poll_loop};
 use std::sync::mpsc;
 use std::time::Duration;
@@ -9,16 +10,21 @@ use tray_icon::menu::{
 };
 use tray_icon::{Icon, TrayIconBuilder};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetMessageW, GetSystemMetrics, MSG, SM_CXSMICON, SetTimer, TranslateMessage,
+    DispatchMessageW, GetMessageW, GetSystemMetrics, MB_ICONWARNING, MB_OK, MSG, MessageBoxW,
+    SM_CXSMICON, SetTimer, TranslateMessage,
 };
 
 fn make_icon(percent: Option<u8>) -> Icon {
     let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.max(16) as usize;
-    Icon::from_rgba(icon_windows::render(size, percent), size as u32, size as u32)
-        .expect("valid icon size")
+    Icon::from_rgba(
+        icon_windows::render(size, percent),
+        size as u32,
+        size as u32,
+    )
+    .expect("valid icon size")
 }
 
-pub fn run(interval: Duration) {
+pub fn run(interval: Duration, mut language: Language) {
     let (refresh_tx, refresh_rx) = mpsc::channel();
     let (status_tx, status_rx) = mpsc::channel::<Status>();
     thread::spawn(move || {
@@ -27,20 +33,32 @@ pub fn run(interval: Duration) {
         })
     });
 
-    let info = MenuItem::new(Status::Pending.text(), false, None);
-    let refresh = MenuItem::new("Обновить заряд", true, None);
-    let startup = CheckMenuItem::new(
-        "Запускать вместе с Windows",
-        true,
-        autostart::is_enabled(),
-        None,
-    );
-    let quit = MenuItem::new("Выход", true, None);
-    let combos: Vec<MenuItem> = combo_labels()
+    let mut status = Status::Pending;
+    let info = MenuItem::new(status.text(language), false, None);
+    let refresh = MenuItem::new("", true, None);
+    let startup = CheckMenuItem::new("", true, autostart::is_enabled(), None);
+    let quit = MenuItem::new("", true, None);
+    let combos: Vec<MenuItem> = combo_labels(language)
         .map(|label| MenuItem::new(label, false, None))
         .collect();
     let combo_refs: Vec<&dyn IsMenuItem> = combos.iter().map(|i| i as &dyn IsMenuItem).collect();
-    let combos_menu = Submenu::with_items("Кнопки наушников", true, &combo_refs).expect("menu");
+    let combos_menu = Submenu::with_items("", true, &combo_refs).expect("menu");
+    let russian = CheckMenuItem::new("Русский", true, false, None);
+    let english = CheckMenuItem::new("English", true, false, None);
+    let language_menu = Submenu::with_items("", true, &[&russian, &english]).expect("menu");
+    let translate_menu = |language: Language| {
+        refresh.set_text(language.text("Обновить заряд", "Refresh battery"));
+        startup.set_text(language.text("Запускать вместе с Windows", "Start with Windows"));
+        quit.set_text(language.text("Выход", "Exit"));
+        combos_menu.set_text(language.text("Кнопки наушников", "Headset controls"));
+        language_menu.set_text(language.text("Язык", "Language"));
+        russian.set_checked(language == Language::Russian);
+        english.set_checked(language == Language::English);
+        for (item, label) in combos.iter().zip(combo_labels(language)) {
+            item.set_text(label);
+        }
+    };
+    translate_menu(language);
     let menu = Menu::new();
     menu.append_items(&[
         &info,
@@ -49,6 +67,7 @@ pub fn run(interval: Duration) {
         &PredefinedMenuItem::separator(),
         &refresh,
         &startup,
+        &language_menu,
         &PredefinedMenuItem::separator(),
         &quit,
     ])
@@ -56,12 +75,23 @@ pub fn run(interval: Duration) {
 
     let tray = match TrayIconBuilder::new()
         .with_menu(Box::new(menu))
-        .with_tooltip(Status::Pending.text())
+        .with_tooltip(status.text(language))
         .with_icon(make_icon(None))
         .build()
     {
         Ok(t) => t,
-        Err(e) => crate::fail(&format!("не удалось создать значок в трее: {e}")),
+        Err(e) => crate::fail(&format!(
+            "{}: {e}",
+            language.text(
+                "не удалось создать значок в трее",
+                "could not create tray icon"
+            )
+        )),
+    };
+    let translate_status = |status: &Status, language: Language| {
+        let text = status.text(language);
+        info.set_text(&text);
+        let _ = tray.set_tooltip(Some(text));
     };
 
     // A thread timer wakes the loop regularly to pick up poller and menu events.
@@ -73,10 +103,10 @@ pub fn run(interval: Duration) {
             DispatchMessageW(&msg);
         }
 
-        while let Ok(status) = status_rx.try_recv() {
+        while let Ok(updated) = status_rx.try_recv() {
+            status = updated;
             let _ = tray.set_icon(Some(make_icon(status.percent())));
-            let _ = tray.set_tooltip(Some(status.text()));
-            info.set_text(status.text());
+            translate_status(&status, language);
         }
 
         while let Ok(event) = MenuEvent::receiver().try_recv() {
@@ -85,6 +115,38 @@ pub fn run(interval: Duration) {
             } else if event.id == *startup.id() {
                 if autostart::set_enabled(startup.is_checked()).is_err() {
                     startup.set_checked(autostart::is_enabled());
+                }
+            } else if event.id == *russian.id() || event.id == *english.id() {
+                let selected = if event.id == *russian.id() {
+                    Language::Russian
+                } else {
+                    Language::English
+                };
+                translate_menu(selected);
+                if language != selected {
+                    language = selected;
+                    translate_status(&status, language);
+                }
+                if let Err(error) = language.save() {
+                    let text: Vec<u16> = format!(
+                        "{}\n{error}",
+                        language.text(
+                            "Не удалось сохранить язык для следующего запуска.",
+                            "Could not save the language for the next launch.",
+                        ),
+                    )
+                    .encode_utf16()
+                    .chain(Some(0))
+                    .collect();
+                    let caption: Vec<u16> = "G435 Tray".encode_utf16().chain(Some(0)).collect();
+                    unsafe {
+                        MessageBoxW(
+                            ptr::null_mut(),
+                            text.as_ptr(),
+                            caption.as_ptr(),
+                            MB_OK | MB_ICONWARNING,
+                        )
+                    };
                 }
             } else if event.id == *quit.id() {
                 return;
